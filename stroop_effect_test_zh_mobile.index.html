@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#534AB7">
+  <title>斯特魯普效應測試</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --color-text-primary: #1f1f1f;
+      --color-text-secondary: #6b6b6b;
+      --color-background-primary: #ffffff;
+      --color-background-secondary: #f4f4f4;
+      --color-border-secondary: #d4d4d4;
+      --color-border-tertiary: #e8e8e8;
+      --border-radius-md: 8px;
+      --border-radius-lg: 12px;
+      --accent: #534AB7;
+      --accent-light: #EEEDFE;
+      --accent-mid: #CECBF6;
+      --accent-dark: #3C3489;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      -webkit-text-size-adjust: 100%;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: contain;
+    }
+
+    body { min-height: 100vh; min-height: 100dvh; }
+
+    #app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+      padding-top: calc(24px + env(safe-area-inset-top));
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    h1 { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 6px; line-height: 1.3; }
+    p.sub { font-size: 14px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 24px; }
+
+    .section-label { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 8px; }
+
+    .duration-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+    .dur-btn {
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      padding: 10px 18px;
+      font-size: 14px;
+      color: var(--color-text-primary);
+      cursor: pointer;
+      transition: all 0.15s;
+      touch-action: manipulation;
+      min-height: 40px;
+      font-family: inherit;
+    }
+    .dur-btn.selected { border: 2px solid var(--accent); color: var(--accent); font-weight: 500; padding: 9px 17px; }
+
+    /* ───── 評分模式選擇 ───── */
+    .grading-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 24px;
+      padding-top: 8px;
+    }
+    .grade-btn {
+      position: relative;
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      padding: 12px 6px;
+      font-size: 13px;
+      color: var(--color-text-primary);
+      cursor: pointer;
+      transition: all 0.15s;
+      touch-action: manipulation;
+      min-height: 44px;
+      font-family: inherit;
+    }
+    .grade-btn.selected {
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      font-weight: 500;
+      padding: 11px 5px;
+    }
+    .recommend-tag {
+      position: absolute;
+      top: -7px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: white;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 1px 7px;
+      border-radius: 8px;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    /* 結果頁面顯示「依何種模式評分」的小標 */
+    .grade-mode-tag {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-top: 6px;
+    }
+
+    /* 評分方式說明（多區段） */
+    .grade-mode-section { margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--color-border-tertiary); }
+    .grade-mode-section:first-of-type { border-top: none; padding-top: 6px; }
+    .grade-mode-section .gm-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .grade-mode-section .gm-title .pill {
+      font-size: 10px;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 1px 6px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+    .grade-mode-section .gm-desc {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-bottom: 8px;
+      line-height: 1.55;
+    }
+
+    .custom-row { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; }
+    .custom-row label { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+    .custom-row input[type=range] { flex: 1; min-width: 140px; accent-color: var(--accent); height: 24px; }
+    .custom-row span { font-size: 14px; font-weight: 500; min-width: 50px; color: var(--color-text-primary); text-align: right; }
+
+    .mode-grid { display: none; }
+
+    .start-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--border-radius-md);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      touch-action: manipulation;
+      min-height: 48px;
+      font-family: inherit;
+    }
+    .start-btn:active { opacity: 0.85; transform: scale(0.99); }
+
+    /* ───── 受試者資料表單 ───── */
+    .participant-section {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      font-size: 14px;
+      color: var(--color-text-primary);
+      font-family: inherit;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .form-input:focus {
+      outline: none;
+      border: 1.5px solid var(--accent);
+      padding: 10.5px 13.5px;
+    }
+    .form-input::placeholder { color: #b0b0b0; }
+    .form-select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      font-size: 14px;
+      color: var(--color-text-primary);
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .form-select:focus { outline: none; border: 1.5px solid var(--accent); padding: 10.5px 13.5px; }
+    .form-select.placeholder-shown { color: #b0b0b0; }
+
+    .sex-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .sex-btn {
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      padding: 11px 14px;
+      font-size: 14px;
+      color: var(--color-text-primary);
+      cursor: pointer;
+      transition: all 0.15s;
+      touch-action: manipulation;
+      min-height: 44px;
+      font-family: inherit;
+    }
+    .sex-btn.selected {
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      font-weight: 500;
+      padding: 10px 13px;
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      margin-bottom: 12px;
+      text-align: center;
+      display: none;
+    }
+    .form-hint.show { display: block; color: #BA7517; }
+
+    .start-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .start-btn:disabled:active { opacity: 0.45; transform: none; }
+
+    /* ───── 上傳狀態提示 ───── */
+    .upload-status {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: var(--border-radius-md);
+      font-size: 13px;
+      display: none;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .upload-status.show { display: block; }
+    .upload-status.uploading {
+      background: var(--color-background-secondary);
+      color: var(--color-text-secondary);
+    }
+    .upload-status.success {
+      background: #EAF3DE;
+      color: #4d7818;
+    }
+    .upload-status.failure {
+      background: #FCEBEB;
+      color: #A32D2D;
+    }
+
+    /* ───── 規則介紹卡 ───── */
+    .rule-card {
+      background: var(--accent-light);
+      border-radius: var(--border-radius-lg);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .rule-card h3 {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--accent-dark);
+      margin-bottom: 8px;
+    }
+    .rule-card .rule-text {
+      font-size: 13px;
+      color: var(--accent-dark);
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+    .rule-card .rule-text strong { font-weight: 600; }
+
+    .rule-example {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .rule-example .demo-word {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: 1px;
+    }
+    .rule-example .arrow {
+      color: var(--color-text-secondary);
+      font-size: 14px;
+    }
+    .rule-example .answer {
+      font-size: 13px;
+      color: var(--color-text-secondary);
+    }
+    .rule-example .answer strong { font-weight: 500; }
+
+    .rule-list {
+      list-style: none;
+      padding: 0;
+    }
+    .rule-list li {
+      font-size: 12px;
+      color: var(--accent);
+      padding: 3px 0 3px 12px;
+      position: relative;
+      line-height: 1.5;
+    }
+    .rule-list li::before {
+      content: '';
+      position: absolute;
+      left: 2px;
+      top: 9px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* ───── 評分標準摺疊區 ───── */
+    .grade-details {
+      border: 0.5px solid var(--color-border-tertiary);
+      border-radius: var(--border-radius-md);
+      padding: 12px 16px;
+      margin-bottom: 24px;
+    }
+    .grade-details summary {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .grade-details summary::-webkit-details-marker { display: none; }
+    .grade-details summary::after {
+      content: '▾';
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      transition: transform 0.2s;
+    }
+    .grade-details[open] summary::after { transform: rotate(180deg); }
+    .grade-table {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 0.5px solid var(--color-border-tertiary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .grade-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .grade-row .badge {
+      font-weight: 600;
+      color: var(--accent);
+      width: 16px;
+      font-size: 14px;
+    }
+    .grade-row .name {
+      color: var(--color-text-primary);
+      width: 56px;
+      flex-shrink: 0;
+    }
+    .grade-row .threshold {
+      color: var(--color-text-secondary);
+      font-variant-numeric: tabular-nums;
+      margin-left: auto;
+    }
+    .grade-note {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 0.5px solid var(--color-border-tertiary);
+      font-size: 12px;
+      color: var(--color-text-secondary);
+      line-height: 1.55;
+    }
+
+    .progress-bar-wrap { height: 4px; background: var(--color-background-secondary); border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+    .progress-bar { height: 4px; background: var(--accent); border-radius: 2px; transition: width 0.1s linear; }
+
+    .trial-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .trial-meta .label { font-size: 13px; color: var(--color-text-secondary); }
+    .timer-display { font-size: 18px; font-weight: 500; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+
+    .word-display {
+      text-align: center;
+      margin: 32px 0 36px;
+      min-height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .stroop-word {
+      font-size: 56px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      transition: opacity 0.1s;
+      line-height: 1;
+    }
+
+    .instruction { text-align: center; font-size: 13px; color: var(--color-text-secondary); margin-bottom: 20px; line-height: 1.5; }
+
+    .answer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .ans-btn {
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      padding: 14px 6px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.12s, border-color 0.12s;
+      touch-action: manipulation;
+      min-height: 52px;
+      font-family: inherit;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .ans-btn:active { transform: scale(0.96); }
+    .ans-btn.correct-flash { background: #EAF3DE; border-color: #639922; }
+    .ans-btn.wrong-flash { background: #FCEBEB; border-color: #A32D2D; }
+
+    .metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+    .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 10px; text-align: center; }
+    .metric-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+    .metric-lbl { font-size: 12px; color: var(--color-text-secondary); margin-top: 4px; }
+
+    .analysis-section { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 16px 18px; margin-bottom: 12px; }
+    .analysis-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 12px; }
+
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .bar-label { font-size: 13px; color: var(--color-text-secondary); width: 80px; flex-shrink: 0; }
+    .bar-track { flex: 1; height: 10px; background: var(--color-background-secondary); border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 10px; border-radius: 5px; transition: width 0.6s ease; }
+    .bar-val { font-size: 12px; color: var(--color-text-secondary); width: 55px; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+    .chart-wrap { position: relative; height: 160px; }
+
+    .action-row { display: flex; gap: 10px; margin-top: 24px; }
+
+    .save-result-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px;
+      margin-top: 16px;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 0.5px solid transparent;
+      border-radius: var(--border-radius-md);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      touch-action: manipulation;
+      min-height: 48px;
+      font-family: inherit;
+    }
+    .save-result-btn:active { opacity: 0.8; transform: scale(0.99); }
+    .save-result-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .save-result-btn:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+    /* ───── 結果預覽 Modal ───── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-overlay.show { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal-content {
+      background: var(--color-background-primary);
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 92vh;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.25s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 0.5px solid var(--color-border-tertiary);
+      flex-shrink: 0;
+    }
+    .modal-header h3 {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--color-text-primary);
+    }
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--color-text-secondary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .modal-close:active { background: var(--color-background-secondary); }
+    .modal-body {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-image {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      background: var(--color-background-secondary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+    .modal-tip {
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-top: 12px;
+      line-height: 1.7;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+      border-top: 0.5px solid var(--color-border-tertiary);
+      flex-shrink: 0;
+    }
+    .modal-btn {
+      flex: 1;
+      padding: 11px 6px;
+      border-radius: var(--border-radius-md);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      min-height: 44px;
+      touch-action: manipulation;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .modal-btn:active { transform: scale(0.98); }
+    .modal-btn.btn-secondary {
+      background: var(--color-background-primary);
+      color: var(--color-text-primary);
+      border: 0.5px solid var(--color-border-secondary);
+    }
+    .modal-btn.btn-primary {
+      background: var(--accent);
+      color: white;
+      border: none;
+    }
+    .modal-btn.btn-primary:active { opacity: 0.85; }
+    .action-btn {
+      flex: 1;
+      padding: 12px;
+      border: 0.5px solid var(--color-border-secondary);
+      background: var(--color-background-primary);
+      border-radius: var(--border-radius-md);
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--color-text-primary);
+      touch-action: manipulation;
+      min-height: 44px;
+      font-family: inherit;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .action-btn:active { transform: scale(0.98); }
+    .action-btn.primary { background: var(--accent); color: white; border-color: transparent; }
+    .action-btn.primary:active { opacity: 0.85; }
+
+    .grade-badge { text-align: center; margin-bottom: 16px; }
+    .grade { font-size: 40px; font-weight: 500; color: var(--accent); line-height: 1.1; }
+    .grade-label { font-size: 13px; color: var(--color-text-secondary); margin-top: 4px; }
+
+    /* ───── 平板/桌面 hover（觸控裝置不啟用） ───── */
+    @media (hover: hover) {
+      .dur-btn:hover { background: var(--color-background-secondary); }
+      .mode-card:hover { background: var(--color-background-secondary); }
+      .start-btn:hover { opacity: 0.88; }
+      .ans-btn:hover { transform: scale(1.04); }
+      .action-btn:hover { background: var(--color-background-secondary); }
+      .action-btn.primary:hover { opacity: 0.88; background: var(--accent); }
+    }
+
+    /* ───── 手機（≤ 640px） ───── */
+    @media (max-width: 640px) {
+      #app { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 20px; }
+      p.sub { font-size: 13px; margin-bottom: 20px; }
+
+      .duration-grid { gap: 6px; }
+      .dur-btn { padding: 9px 14px; font-size: 13px; flex: 1 0 auto; }
+      .dur-btn.selected { padding: 8px 13px; }
+
+      .mode-grid { flex-direction: column; gap: 8px; margin-bottom: 24px; }
+
+      .word-display { margin: 24px 0 28px; min-height: 70px; }
+      .stroop-word { font-size: 44px; letter-spacing: 1px; }
+      .instruction { margin-bottom: 16px; font-size: 12px; }
+
+      .answer-grid { gap: 8px; }
+      .ans-btn { padding: 16px 4px; font-size: 16px; min-height: 56px; }
+
+      .metrics-row { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .metric-val { font-size: 20px; }
+
+      .analysis-section { padding: 14px 14px; }
+      .bar-label { width: 70px; font-size: 12px; }
+      .bar-val { width: 48px; font-size: 11px; }
+
+      .grade { font-size: 36px; }
+      .chart-wrap { height: 140px; }
+    }
+
+    /* ───── 超窄螢幕（≤ 380px） ───── */
+    @media (max-width: 380px) {
+      #app { padding: 14px 14px calc(18px + env(safe-area-inset-bottom)); }
+      h1 { font-size: 19px; }
+      .stroop-word { font-size: 38px; }
+      .answer-grid { grid-template-columns: repeat(2, 1fr); }
+      .ans-btn { font-size: 15px; padding: 16px 4px; }
+      .bar-label { width: 64px; }
+    }
+
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- ───── 設定畫面 ───── -->
+  <div id="screen-setup" class="screen active">
+    <h1>斯特魯普效應測試</h1>
+    <p class="sub">測試你的認知抑制能力。</p>
+
+    <div class="rule-card">
+      <h3>測驗規則</h3>
+      <p class="rule-text">畫面會出現一個用某種顏色顯示的「顏色名稱」。請選擇<strong>油墨顏色</strong>，而非文字內容。</p>
+      <div class="rule-example">
+        <span class="demo-word" style="color:#D85A30;">藍色</span>
+        <span class="arrow">→</span>
+        <span class="answer">應點選 <strong style="color:#D85A30;">紅色</strong>（油墨色）</span>
+      </div>
+      <ul class="rule-list">
+        <li>本測驗為強化模式：文字與油墨顏色永遠不同，干擾最大化</li>
+        <li>反應越快、越準確，認知抑制能力越強</li>
+      </ul>
+    </div>
+
+    <details class="grade-details">
+      <summary>評分方式說明</summary>
+
+      <div class="grade-mode-section">
+        <div class="gm-title">綜合評分 <span class="pill">推薦</span></div>
+        <div class="gm-desc">同時考量正確率與反應速度，避免「故意答慢求準確」。使用逆效率分數（平均反應時間 ÷ 正確率），越低越好。</div>
+        <div class="grade-table">
+          <div class="grade-row"><span class="badge">S</span><span class="name">卓越</span><span class="threshold">&lt; 800</span></div>
+          <div class="grade-row"><span class="badge">A</span><span class="name">優秀</span><span class="threshold">&lt; 950</span></div>
+          <div class="grade-row"><span class="badge">B</span><span class="name">良好</span><span class="threshold">&lt; 1150</span></div>
+          <div class="grade-row"><span class="badge">C</span><span class="name">普通</span><span class="threshold">&lt; 1400</span></div>
+          <div class="grade-row"><span class="badge">D</span><span class="name">待改進</span><span class="threshold">≥ 1400</span></div>
+        </div>
+      </div>
+
+      <div class="grade-mode-section">
+        <div class="gm-title">正確率優先</div>
+        <div class="gm-desc">僅依正確率評級，不計時間。適合想專心練準確度的人。</div>
+        <div class="grade-table">
+          <div class="grade-row"><span class="badge">S</span><span class="name">卓越</span><span class="threshold">≥ 95%</span></div>
+          <div class="grade-row"><span class="badge">A</span><span class="name">優秀</span><span class="threshold">≥ 88%</span></div>
+          <div class="grade-row"><span class="badge">B</span><span class="name">良好</span><span class="threshold">≥ 75%</span></div>
+          <div class="grade-row"><span class="badge">C</span><span class="name">普通</span><span class="threshold">≥ 60%</span></div>
+          <div class="grade-row"><span class="badge">D</span><span class="name">待改進</span><span class="threshold">&lt; 60%</span></div>
+        </div>
+      </div>
+
+      <div class="grade-mode-section">
+        <div class="gm-title">速度優先</div>
+        <div class="gm-desc">依答對題目的平均反應時間（毫秒）評級。為防止亂猜，正確率 &lt; 50% 自動降為 D。</div>
+        <div class="grade-table">
+          <div class="grade-row"><span class="badge">S</span><span class="name">卓越</span><span class="threshold">&lt; 700</span></div>
+          <div class="grade-row"><span class="badge">A</span><span class="name">優秀</span><span class="threshold">&lt; 850</span></div>
+          <div class="grade-row"><span class="badge">B</span><span class="name">良好</span><span class="threshold">&lt; 1000</span></div>
+          <div class="grade-row"><span class="badge">C</span><span class="name">普通</span><span class="threshold">&lt; 1200</span></div>
+          <div class="grade-row"><span class="badge">D</span><span class="name">待改進</span><span class="threshold">≥ 1200</span></div>
+        </div>
+      </div>
+    </details>
+
+    <div class="section-label">測驗時長</div>
+    <div class="duration-grid">
+      <button class="dur-btn selected" data-dur="120">2 分鐘</button>
+      <button class="dur-btn" data-dur="custom">自訂</button>
+    </div>
+    <div class="custom-row" id="custom-row" style="display:none;">
+      <label>自訂秒數</label>
+      <input type="range" min="10" max="300" value="120" step="5" id="custom-slider">
+      <span id="custom-val">120 秒</span>
+    </div>
+
+    <div class="section-label">評分方式</div>
+    <div class="grading-grid">
+      <button class="grade-btn selected" data-grade="combined">
+        <span class="recommend-tag">推薦</span>
+        綜合
+      </button>
+      <button class="grade-btn" data-grade="accuracy">正確率</button>
+      <button class="grade-btn" data-grade="speed">速度</button>
+    </div>
+
+    <div class="participant-section">
+      <div class="section-label">受試者資料</div>
+      <input type="text" class="form-input" id="name-input" placeholder="姓名" autocomplete="name" maxlength="40">
+      <select class="form-select placeholder-shown" id="age-select">
+        <option value="" disabled selected>年齡</option>
+        <option value="18">18 歲</option>
+        <option value="19">19 歲</option>
+        <option value="20">20 歲</option>
+        <option value="21">21 歲</option>
+        <option value="22">22 歲</option>
+        <option value="23">23 歲</option>
+        <option value="24">24 歲</option>
+        <option value="25">25 歲</option>
+        <option value="26">26 歲</option>
+        <option value="27">27 歲</option>
+        <option value="28">28 歲</option>
+        <option value="29">29 歲</option>
+        <option value="30">30 歲</option>
+      </select>
+      <div class="sex-grid">
+        <button class="sex-btn" data-sex="男" type="button">男</button>
+        <button class="sex-btn" data-sex="女" type="button">女</button>
+      </div>
+    </div>
+    <p class="form-hint" id="form-hint">請完整填寫姓名、年齡與性別</p>
+
+    <button class="start-btn" id="start-btn" disabled>開始測試</button>
+  </div>
+
+  <!-- ───── 測試畫面 ───── -->
+  <div id="screen-test" class="screen">
+    <div class="trial-meta">
+      <span class="label" id="trial-count">題目 0</span>
+      <span class="timer-display" id="timer-text">60</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="prog-bar" style="width:100%"></div></div>
+
+    <div class="word-display">
+      <div class="stroop-word" id="stroop-word">紅色</div>
+    </div>
+    <div class="instruction">請點選油墨的<strong style="font-weight:500;">顏色</strong>（而非文字）</div>
+    <div class="answer-grid" id="answer-grid"></div>
+  </div>
+
+  <!-- ───── 結果畫面 ───── -->
+  <div id="screen-result" class="screen">
+    <h1 style="margin-bottom: 24px;">測驗結果</h1>
+
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-val" id="res-total">0</div>
+        <div class="metric-lbl">總題數</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" id="res-correct">0</div>
+        <div class="metric-lbl">答對</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" id="res-acc">0%</div>
+        <div class="metric-lbl">正確率</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" id="res-avg-rt">0ms</div>
+        <div class="metric-lbl">平均反應</div>
+      </div>
+    </div>
+
+    <div class="grade-badge">
+      <div class="grade" id="res-grade">A</div>
+      <div class="grade-label" id="res-grade-label">優秀</div>
+      <div class="grade-mode-tag" id="res-grade-mode">綜合評分</div>
+    </div>
+
+    <div class="analysis-section">
+      <div class="analysis-title">顏色別反應時間</div>
+      <div id="color-bars"></div>
+    </div>
+
+    <div class="analysis-section">
+      <div class="analysis-title">反應時間趨勢（前後半段）</div>
+      <div class="chart-wrap"><canvas id="trend-chart"></canvas></div>
+    </div>
+
+    <div class="upload-status" id="upload-status"></div>
+
+    <button class="save-result-btn" id="save-result-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      <span id="save-btn-label">保存結果</span>
+    </button>
+
+    <div class="action-row">
+      <button class="action-btn" id="back-setup-btn">重新設定</button>
+      <button class="action-btn primary" id="restart-btn">再測一次</button>
+    </div>
+  </div>
+</div>
+
+<!-- ───── 結果預覽 Modal ───── -->
+<div class="modal-overlay" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3 id="modal-title">結果預覽</h3>
+      <button class="modal-close" id="modal-close-btn" aria-label="關閉">✕</button>
+    </div>
+    <div class="modal-body">
+      <img class="modal-image" id="modal-image" alt="測驗結果圖">
+      <p class="modal-tip">📱 手機：長按圖片 → <strong>儲存影像</strong>，可存到相簿<br>💻 電腦：點下方「下載 PNG」</p>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-btn btn-secondary" id="modal-close-btn-2">關閉</button>
+      <button class="modal-btn btn-secondary" id="modal-share-btn">分享</button>
+      <button class="modal-btn btn-primary" id="modal-download-btn">下載 PNG</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const COLORS = [
+  { name:'紅色', hex:'#D85A30' },
+  { name:'藍色', hex:'#378ADD' },
+  { name:'綠色', hex:'#639922' },
+  { name:'黃色', hex:'#BA7517' },
+  { name:'紫色', hex:'#7F77DD' },
+  { name:'粉紅', hex:'#D4537E' },
+];
+
+/* ─────────────────────────────────────────────
+   結果上傳設定
+   ─────────────────────────────────────────────
+   把 Google Apps Script 部署後拿到的 Web App 網址
+   貼到下面的引號中（網址結尾為 /exec）。
+   留空字串則不會上傳，受試者只能手動保存。
+   設定步驟詳見另一份 README.md。
+   ───────────────────────────────────────────── */
+const UPLOAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycby4kvBHLPavxPgUQb7eT0CqVDZY7GAfamASO0Pye9o0XEw8JgvPUQZC5oLM0azrEfSE/exec';
+
+let duration = 120;
+let gradingMode = 'combined';
+const mode = 'hard';
+let timerInterval;
+let timeLeft, totalTime;
+let trials = [], currentTrial = null, trialStart;
+let trendChart = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/* ───── 設定畫面互動 ───── */
+document.querySelectorAll('.dur-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    const v = btn.dataset.dur;
+    if (v === 'custom') {
+      document.getElementById('custom-row').style.display = 'flex';
+      duration = parseInt(document.getElementById('custom-slider').value);
+    } else {
+      document.getElementById('custom-row').style.display = 'none';
+      duration = parseInt(v);
+    }
+  });
+});
+
+document.getElementById('custom-slider').addEventListener('input', (e) => {
+  const v = parseInt(e.target.value);
+  duration = v;
+  document.getElementById('custom-val').textContent = v + ' 秒';
+});
+
+document.querySelectorAll('.grade-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.grade-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    gradingMode = btn.dataset.grade;
+  });
+});
+
+/* ───── 受試者資料表單驗證 ───── */
+let participantSex = '';
+
+function readParticipantInfo() {
+  return {
+    name: (document.getElementById('name-input').value || '').trim(),
+    age: document.getElementById('age-select').value || '',
+    sex: participantSex,
+  };
+}
+
+function validateForm() {
+  const info = readParticipantInfo();
+  return { valid: !!(info.name && info.age && info.sex), info };
+}
+
+function updateStartButton() {
+  const { valid } = validateForm();
+  const btn = document.getElementById('start-btn');
+  const hint = document.getElementById('form-hint');
+  btn.disabled = !valid;
+  hint.classList.toggle('show', !valid);
+}
+
+document.getElementById('name-input').addEventListener('input', updateStartButton);
+const ageSelect = document.getElementById('age-select');
+ageSelect.addEventListener('change', () => {
+  ageSelect.classList.toggle('placeholder-shown', !ageSelect.value);
+  updateStartButton();
+});
+document.querySelectorAll('.sex-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.sex-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    participantSex = btn.dataset.sex;
+    updateStartButton();
+  });
+});
+updateStartButton();
+
+document.getElementById('start-btn').addEventListener('click', startTest);
+document.getElementById('back-setup-btn').addEventListener('click', () => showScreen('screen-setup'));
+document.getElementById('restart-btn').addEventListener('click', restartSame);
+document.getElementById('save-result-btn').addEventListener('click', saveResult);
+
+/* ───── 測試流程 ───── */
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function nextTrial() {
+  const inkColor = rand(COLORS);
+  let textColor;
+  if (mode === 'hard') {
+    do { textColor = rand(COLORS); } while (textColor.name === inkColor.name);
+  } else {
+    textColor = Math.random() < 0.4 ? inkColor : (() => { let c; do { c = rand(COLORS); } while (c.name === inkColor.name); return c; })();
+  }
+  const congruent = inkColor.name === textColor.name;
+  currentTrial = { inkColor, textColor, congruent };
+  trialStart = Date.now();
+
+  const word = document.getElementById('stroop-word');
+  word.textContent = textColor.name;
+  word.style.color = inkColor.hex;
+  word.style.opacity = '1';
+
+  const grid = document.getElementById('answer-grid');
+  const shuffled = [...COLORS].sort(() => Math.random() - 0.5);
+  grid.innerHTML = '';
+  shuffled.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'ans-btn';
+    btn.textContent = c.name;
+    btn.style.color = c.hex;
+    btn.addEventListener('click', () => answer(c, btn));
+    grid.appendChild(btn);
+  });
+}
+
+function answer(chosen, btn) {
+  const rt = Date.now() - trialStart;
+  const correct = chosen.name === currentTrial.inkColor.name;
+  trials.push({ correct, rt, congruent: currentTrial.congruent, ink: currentTrial.inkColor.name });
+
+  btn.classList.add(correct ? 'correct-flash' : 'wrong-flash');
+  document.getElementById('trial-count').textContent = '題目 ' + trials.length;
+
+  setTimeout(() => {
+    btn.classList.remove('correct-flash', 'wrong-flash');
+    if (timeLeft > 0) nextTrial();
+  }, 150);
+}
+
+function startTest() {
+  trials = [];
+  totalTime = duration;
+  timeLeft = duration;
+  showScreen('screen-test');
+  document.getElementById('trial-count').textContent = '題目 0';
+  updateTimer();
+  nextTrial();
+  if (timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) endTest();
+  }, 1000);
+}
+
+function updateTimer() {
+  document.getElementById('timer-text').textContent = timeLeft;
+  document.getElementById('prog-bar').style.width = (timeLeft / totalTime * 100).toFixed(1) + '%';
+}
+
+function endTest() {
+  clearInterval(timerInterval);
+  if (trials.length === 0) { showScreen('screen-setup'); return; }
+  showResults();
+}
+
+/* ───── 依評分模式計算等級 ───── */
+function computeGrade(mode, acc, avgRtCorrect, hasCorrect) {
+  const labels = { S:'卓越', A:'優秀', B:'良好', C:'普通', D:'待改進' };
+  const modeLabel = { combined:'綜合評分', accuracy:'正確率優先', speed:'速度優先' }[mode];
+
+  let letter;
+  if (mode === 'accuracy') {
+    letter = acc >= 95 ? 'S' : acc >= 88 ? 'A' : acc >= 75 ? 'B' : acc >= 60 ? 'C' : 'D';
+  } else if (mode === 'speed') {
+    if (acc < 50 || !hasCorrect) {
+      return { letter:'D', label:'正確率過低', modeLabel };
+    }
+    letter = avgRtCorrect < 700 ? 'S'
+           : avgRtCorrect < 850 ? 'A'
+           : avgRtCorrect < 1000 ? 'B'
+           : avgRtCorrect < 1200 ? 'C' : 'D';
+  } else {
+    // combined：逆效率分數（avgRt ÷ 正確率）
+    if (acc < 30 || !hasCorrect) {
+      return { letter:'D', label:'正確率過低', modeLabel };
+    }
+    const ies = avgRtCorrect / (acc / 100);
+    letter = ies < 800 ? 'S'
+           : ies < 950 ? 'A'
+           : ies < 1150 ? 'B'
+           : ies < 1400 ? 'C' : 'D';
+  }
+  return { letter, label: labels[letter], modeLabel };
+}
+
+function showResults() {
+  showScreen('screen-result');
+
+  const total = trials.length;
+  const correct = trials.filter(t => t.correct).length;
+  const acc = total ? Math.round(correct / total * 100) : 0;
+  const avgRt = total ? Math.round(trials.reduce((s, t) => s + t.rt, 0) / total) : 0;
+  const correctTrials = trials.filter(t => t.correct);
+  const avgRtCorrect = correctTrials.length
+    ? Math.round(correctTrials.reduce((s,t)=>s+t.rt,0) / correctTrials.length)
+    : 0;
+
+  document.getElementById('res-total').textContent = total;
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-acc').textContent = acc + '%';
+  document.getElementById('res-avg-rt').textContent = avgRt + 'ms';
+
+  const grade = computeGrade(gradingMode, acc, avgRtCorrect, correctTrials.length > 0);
+  document.getElementById('res-grade').textContent = grade.letter;
+  document.getElementById('res-grade-label').textContent = grade.label;
+  document.getElementById('res-grade-mode').textContent = grade.modeLabel;
+
+  const colorMap = {};
+  trials.forEach(t => {
+    if (!colorMap[t.ink]) colorMap[t.ink] = [];
+    colorMap[t.ink].push(t.rt);
+  });
+  const colorBars = document.getElementById('color-bars');
+  colorBars.innerHTML = '';
+  const colorRts = Object.entries(colorMap).map(([name, rts]) => [name, Math.round(rts.reduce((a,b)=>a+b,0)/rts.length)]);
+  colorRts.sort((a,b) => b[1]-a[1]);
+  const maxRt = colorRts[0]?.[1] || 1;
+  const hexMap = {};
+  COLORS.forEach(c => hexMap[c.name] = c.hex);
+  colorRts.forEach(([name, rt]) => {
+    colorBars.innerHTML += `<div class="bar-row"><div class="bar-label">${name}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(rt/maxRt*100)}%;background:${hexMap[name]||'#888'}"></div></div><div class="bar-val">${rt}ms</div></div>`;
+  });
+
+  const half = Math.floor(trials.length / 2);
+  const first = trials.slice(0, half);
+  const second = trials.slice(half);
+  const avgFirst = first.length ? Math.round(first.reduce((s,t)=>s+t.rt,0)/first.length) : 0;
+  const avgSecond = second.length ? Math.round(second.reduce((s,t)=>s+t.rt,0)/second.length) : 0;
+
+  if (trendChart) trendChart.destroy();
+  const ctx = document.getElementById('trend-chart').getContext('2d');
+  const tickColor = '#6b6b6b';
+  const gridColor = 'rgba(0,0,0,0.06)';
+  trendChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['前半段', '後半段'],
+      datasets: [{
+        data: [avgFirst, avgSecond],
+        backgroundColor: ['#CECBF6', '#534AB7'],
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 600 },
+      plugins: { legend: { display: false }, tooltip: { enabled: true } },
+      scales: {
+        y: { beginAtZero: false, grid: { color: gridColor }, ticks: { font: { size: 11 }, color: tickColor } },
+        x: { grid: { display: false }, ticks: { font: { size: 12 }, color: tickColor } }
+      }
+    }
+  });
+
+  // 組裝完整資料並（如已設定 endpoint）自動上傳
+  const colorRtsObj = Object.fromEntries(colorRts);
+  const ies = (gradingMode === 'combined' && acc > 0 && correctTrials.length)
+    ? Math.round(avgRtCorrect / (acc / 100))
+    : null;
+  const info = readParticipantInfo();
+  const stats = {
+    timestamp: new Date().toISOString(),
+    name: info.name,
+    age: info.age,
+    sex: info.sex,
+    duration: duration,
+    gradingMode: gradingMode,
+    grade: grade.letter,
+    gradeLabel: grade.label,
+    totalTrials: total,
+    correctTrials: correct,
+    accuracy: acc,
+    avgRtAll: avgRt,
+    avgRtCorrect: avgRtCorrect,
+    ies: ies,
+    firstHalfAvgRt: avgFirst,
+    secondHalfAvgRt: avgSecond,
+    colorRts: colorRtsObj,
+    trials: trials.map(t => ({ ink: t.ink, correct: t.correct, rt: t.rt })),
+    userAgent: navigator.userAgent,
+  };
+
+  triggerUpload(stats);
+}
+
+/* ───── 結果上傳處理 ───── */
+async function uploadResult(stats) {
+  if (!UPLOAD_ENDPOINT) return { ok: null };
+  try {
+    await fetch(UPLOAD_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(stats),
+    });
+    return { ok: true };
+  } catch (e) {
+    console.error('upload failed', e);
+    return { ok: false, error: e.message };
+  }
+}
+
+function triggerUpload(stats) {
+  const status = document.getElementById('upload-status');
+  if (!UPLOAD_ENDPOINT) {
+    status.className = 'upload-status';
+    status.textContent = '';
+    return;
+  }
+  status.className = 'upload-status show uploading';
+  status.textContent = '正在上傳結果…';
+  uploadResult(stats).then(result => {
+    if (result.ok === true) {
+      status.className = 'upload-status show success';
+      status.textContent = '已自動上傳結果 ✓';
+    } else if (result.ok === false) {
+      status.className = 'upload-status show failure';
+      status.textContent = '上傳失敗，可使用下方「保存結果」手動儲存';
+    }
+  });
+}
+
+function restartSame() {
+  trials = [];
+  if (timerInterval) clearInterval(timerInterval);
+  timeLeft = duration;
+  totalTime = duration;
+  showScreen('screen-test');
+  updateTimer();
+  document.getElementById('trial-count').textContent = '題目 0';
+  nextTrial();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) endTest();
+  }, 1000);
+}
+
+/* ───── 保存結果（開啟預覽 modal） ───── */
+let lastResultBlob = null;
+let lastResultFilename = '';
+
+async function saveResult() {
+  const btn = document.getElementById('save-result-btn');
+  const label = document.getElementById('save-btn-label');
+  const screen = document.getElementById('screen-result');
+  const actionRow = screen.querySelector('.action-row');
+  const uploadStatus = document.getElementById('upload-status');
+  const originalLabel = label.textContent;
+
+  // 截圖時暫時隱藏不該入鏡的元素
+  btn.style.visibility = 'hidden';
+  actionRow.style.visibility = 'hidden';
+  const uploadStatusOriginalDisplay = uploadStatus.style.display;
+  // 上傳狀態若是失敗訊息應保留供截圖紀錄；成功訊息可保留也可隱藏。這裡保留。
+  btn.disabled = true;
+  label.textContent = '處理中…';
+
+  try {
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+    const canvas = await html2canvas(document.getElementById('app'), {
+      backgroundColor: '#ffffff',
+      scale: Math.min(window.devicePixelRatio || 1, 2),
+      useCORS: true,
+      logging: false,
+    });
+
+    btn.style.visibility = 'visible';
+    actionRow.style.visibility = 'visible';
+
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('無法產生圖片');
+
+    const ts = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+    lastResultFilename = `stroop-result-${ts}.png`;
+    lastResultBlob = blob;
+
+    // 把圖片塞進 modal 並開啟
+    const url = URL.createObjectURL(blob);
+    const img = document.getElementById('modal-image');
+    img.src = url;
+    img.dataset.objectUrl = url;
+    openModal();
+  } catch (err) {
+    console.error('截圖失敗', err);
+    btn.style.visibility = 'visible';
+    actionRow.style.visibility = 'visible';
+    alert('產生圖片失敗，請稍後再試。');
+  } finally {
+    btn.disabled = false;
+    label.textContent = originalLabel;
+  }
+}
+
+function openModal() {
+  document.getElementById('result-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  // 偵測是否支援檔案分享，若不支援就隱藏分享按鈕
+  const shareBtn = document.getElementById('modal-share-btn');
+  shareBtn.style.display = (navigator.canShare && lastResultBlob &&
+    navigator.canShare({ files: [new File([lastResultBlob], lastResultFilename, { type: 'image/png' })] }))
+    ? '' : 'none';
+}
+
+function closeModal() {
+  const modal = document.getElementById('result-modal');
+  modal.classList.remove('show');
+  document.body.style.overflow = '';
+  const img = document.getElementById('modal-image');
+  if (img.dataset.objectUrl) {
+    URL.revokeObjectURL(img.dataset.objectUrl);
+    delete img.dataset.objectUrl;
+  }
+  img.src = '';
+}
+
+function downloadResultImage() {
+  if (!lastResultBlob) return;
+  const url = URL.createObjectURL(lastResultBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = lastResultFilename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function shareResultImage() {
+  if (!lastResultBlob) return;
+  const file = new File([lastResultBlob], lastResultFilename, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: '斯特魯普效應測驗結果' });
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error('分享失敗', e);
+    }
+  }
+}
+
+// modal 事件綁定
+document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+document.getElementById('modal-close-btn-2').addEventListener('click', closeModal);
+document.getElementById('modal-download-btn').addEventListener('click', downloadResultImage);
+document.getElementById('modal-share-btn').addEventListener('click', shareResultImage);
+document.getElementById('result-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'result-modal') closeModal();
+});
+
+/* 防止 iOS 雙指縮放 / 雙擊縮放（部分瀏覽器） */
+document.addEventListener('gesturestart', e => e.preventDefault());
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+</script>
+</body>
+</html>
